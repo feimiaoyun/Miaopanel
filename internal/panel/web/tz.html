@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>探针</title>
+<style>
+@font-face { font-family: "Newsreader"; src: url("/fonts/newsreader-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("/fonts/newsreader-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-560.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+:root {
+  --bg: #f3efe6;
+  --surface: #fffcf7;
+  --ink: #1c1915;
+  --muted: #6f685f;
+  --line: #e3dcd0;
+  --rust: #9a3412;
+  --on-rust: #fffaf6;
+  --radius: 14px;
+  --sans: "Outfit", "Avenir Next", "PingFang SC", "Noto Sans SC", sans-serif;
+  --serif: "Newsreader", "Iowan Old Style", Palatino, "Songti SC", "Noto Serif SC", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.app { min-width: 0; }
+.shell { min-height: 100vh; display: grid; grid-template-columns: 176px minmax(0, 1fr); }
+.side {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 22px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.brand { font-family: var(--serif); font-size: 22px; padding: 2px 12px 18px; }
+.side nav { display: flex; flex-direction: column; gap: 2px; }
+.side nav a {
+  text-decoration: none;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+}
+.side nav a:hover { background: #f6f1e8; }
+.side nav a.on { background: #f4e7df; color: var(--rust); }
+.main { padding: 26px 28px 56px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.mark { font-family: var(--serif); font-size: 32px; line-height: 1.1; }
+.mark small { display: block; margin-top: 4px; font-family: var(--sans); font-size: 13px; color: var(--muted); font-weight: 400; }
+.btn, .btn-ghost { min-height: 44px; border-radius: 999px; padding: 0 16px; border: 1px solid var(--line); background: var(--surface); }
+.btn { background: var(--rust); color: var(--on-rust); border-color: var(--rust); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 16px 8px; margin-bottom: 14px; }
+.ghead { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin-bottom: 8px; }
+.ghead h2 { font-size: 26px; font-weight: 400; }
+.ghead span { color: var(--muted); font-size: 14px; }
+.wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; max-width: 100%; }
+table { width: 100%; border-collapse: collapse; min-width: 760px; }
+th { text-align: left; font-weight: 400; font-size: 13px; color: var(--muted); padding: 8px; }
+td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 6px; }
+.dot.online { background: var(--rust); }
+.name { font-weight: 500; }
+.region { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: 12px; }
+.meter { position: relative; height: 26px; border-radius: 7px; background: #f3efe6; overflow: hidden; min-width: 76px; }
+.meter i { display: block; height: 100%; background: #eadfd4; }
+.meter.hot i { background: #e7c4b6; }
+.meter b { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 500; font-size: 12px; }
+.form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 8px; }
+.form label { display: block; font-size: 13px; color: var(--muted); }
+.form input { display: block; margin-top: 4px; min-height: 44px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 0 12px; width: 160px; }
+.form input[name=url] { width: min(360px, 70vw); }
+.sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+.err { color: var(--rust); font-size: 14px; min-height: 1.2em; }
+.empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: 36px 20px; text-align: center; color: var(--muted); }
+.x { background: none; border: 0; color: var(--muted); min-height: 44px; padding: 0 4px; }
+.menu-btn, .nav-mask { display: none; }
+@media (max-width: 800px) {
+  .shell { display: block; }
+  .side {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    top: 0;
+    width: min(280px, 86vw);
+    transform: translateX(-105%);
+    transition: transform 0.18s ease;
+  }
+  .shell.nav-open .side { transform: translateX(0); box-shadow: 8px 0 28px rgba(28, 25, 21, 0.12); }
+  .nav-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(28, 25, 21, 0.28);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .shell.nav-open .nav-mask { opacity: 1; pointer-events: auto; }
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 0;
+  }
+  .main { padding: 16px 12px 40px; }
+  .top { align-items: center; }
+  .mark { display: flex; align-items: center; gap: 10px; font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="nav-mask" id="nav-mask"></div>
+  <aside class="side">
+    <div class="brand">Miao面板</div>
+    <nav>
+      <a href="/">首页</a>
+      <a href="/#rules">规则</a>
+      <a href="/#groups">入口组</a>
+      <a href="/#nodes">节点</a>
+      <a href="/traffic">流量</a>
+      <a href="/#site">站点管理</a>
+      <a class="on" href="/tz">探针</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="mark"><button class="menu-btn" type="button" id="menu-btn" aria-label="菜单"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>探针</div>
+    </header>
+  <form class="form" id="add">
+    <label>名称<input name="name" required maxlength="64" placeholder="落地机" autocomplete="off"></label>
+    <label>地区<input name="region" maxlength="32" placeholder="JP" autocomplete="off"></label>
+    <label>分组<input name="group" maxlength="64" placeholder="外部" autocomplete="off"></label>
+    <label>地址<input name="url" required placeholder="https://example.com/probe.json" autocomplete="off"></label>
+    <button class="btn" type="submit">引入</button>
+  </form>
+  <p class="err" id="err"></p>
+  <div id="stage"></div>
+  </div>
+</div>
+<script>
+document.querySelector("#menu-btn").onclick = () => document.querySelector("#shell").classList.toggle("nav-open");
+document.querySelector("#nav-mask").onclick = () => document.querySelector("#shell").classList.remove("nav-open");
+const stage = document.querySelector("#stage");
+const err = document.querySelector("#err");
+const statusText = { online: "在线", delayed: "延迟", offline: "离线", pending: "未注册" };
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, function (c) {
+    if (c === "&") return "&" + "amp;";
+    if (c === "<") return "&" + "lt;";
+    if (c === ">") return "&" + "gt;";
+    if (c === '"') return "&" + "quot;";
+    return "&" + "#39;";
+  });
+}
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0, v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return (v >= 100 || i === 0 ? v.toFixed(0) : v.toFixed(1)) + " " + u[i];
+}
+function fmtBit(bps) {
+  const bits = (Number(bps) || 0) * 8;
+  if (bits >= 1e9) return (bits / 1e9).toFixed(2) + " Gbps";
+  if (bits >= 1e6) return (bits / 1e6).toFixed(2) + " Mbps";
+  if (bits >= 1e3) return (bits / 1e3).toFixed(2) + " Kbps";
+  return bits.toFixed(0) + " bps";
+}
+function fmtUp(sec) {
+  sec = Number(sec) || 0;
+  if (sec <= 0) return "—";
+  const d = Math.floor(sec / 86400);
+  if (d >= 1) return d + " 天";
+  const h = Math.floor(sec / 3600);
+  if (h >= 1) return h + " 小时";
+  return Math.max(1, Math.floor(sec / 60)) + " 分钟";
+}
+function meter(pct, title) {
+  const n = Math.max(0, Math.min(100, Number(pct) || 0));
+  const hot = n >= 80 ? " hot" : "";
+  const label = n === 0 && !title ? "—" : n.toFixed(0) + "%";
+  return `<div class="meter${hot}" title="${esc(title || "")}"><i style="width:${n.toFixed(1)}%"></i><b class="num">${label}</b></div>`;
+}
+
+async function api(path, opt) {
+  const res = await fetch(path, Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, opt || {}));
+  if (res.status === 401) { location.href = "/"; throw new Error("未登录"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "请求失败");
+  return data;
+}
+
+function paint(groups) {
+  const sig = (groups || []).map(g => g.name + ":" + (g.rows || []).map(r => (r.kind || "") + "/" + r.id).join(",")).join("|");
+  if (sig && sig === paint.sig && document.querySelector("#stage tbody")) {
+    updateBoard(groups);
+    return;
+  }
+  paint.sig = sig;
+  const scrolls = Array.from(document.querySelectorAll("#stage .wrap")).map(el => el.scrollLeft);
+  stage.innerHTML = "";
+  if (!groups || !groups.length) {
+    stage.innerHTML = `<div class="empty">还没有机器。</div>`;
+    return;
+  }
+  for (const g of groups) {
+    const card = document.createElement("section");
+    card.className = "card";
+    const head = document.createElement("div");
+    head.className = "ghead";
+    head.innerHTML = `<h2></h2><span class="num" data-k="tx"></span><span class="num" data-k="rx"></span>`;
+    head.querySelector("h2").textContent = g.name;
+    head.querySelector('[data-k="tx"]').textContent = "总上行 " + fmtBit(g.tx_bps);
+    head.querySelector('[data-k="rx"]').textContent = "总下行 " + fmtBit(g.rx_bps);
+    card.appendChild(head);
+    const wrap = document.createElement("div");
+    wrap.className = "wrap";
+    const table = document.createElement("table");
+    table.innerHTML = `<thead><tr><th>节点</th><th>状态</th><th>上行</th><th>下行</th><th>CPU</th><th>RAM</th><th>硬盘</th><th>在线</th><th></th></tr></thead>`;
+    const tb = document.createElement("tbody");
+    for (const r of g.rows || []) {
+      const tr = document.createElement("tr");
+      const who = `${r.region ? `<span class="region">${esc(r.region)}</span>` : ""}<span class="name">${esc(r.name)}</span>`;
+      tr.innerHTML = `
+        <td>${who}</td>
+        <td class="st"></td>
+        <td class="num tx"></td>
+        <td class="num rx"></td>
+        <td class="cpu"></td>
+        <td class="mem"></td>
+        <td class="disk"></td>
+        <td class="num up"></td>
+        <td></td>`;
+      fillRow(tr, r);
+      if (r.kind === "ext") {
+        const b = document.createElement("button");
+        b.className = "x";
+        b.type = "button";
+        b.textContent = "移除";
+        b.onclick = async () => {
+          if (b.dataset.arm !== "1") {
+            b.dataset.arm = "1";
+            b.textContent = "确认";
+            setTimeout(() => { if (b.isConnected) { b.dataset.arm = ""; b.textContent = "移除"; } }, 4000);
+            return;
+          }
+          try { const data = await api("/api/probes/" + r.id, { method: "DELETE" }); paint.sig = ""; paint(data.groups); }
+          catch (e) { err.textContent = e.message; }
+        };
+        tr.lastElementChild.appendChild(b);
+      }
+      tb.appendChild(tr);
+    }
+    table.appendChild(tb);
+    wrap.appendChild(table);
+    card.appendChild(wrap);
+    stage.appendChild(card);
+  }
+  document.querySelectorAll("#stage .wrap").forEach((el, i) => { el.scrollLeft = scrolls[i] || 0; });
+}
+
+function fillRow(tr, r) {
+  const diskTitle = r.disk_total ? ("储存 " + fmtBytes(r.disk_used) + " / " + fmtBytes(r.disk_total)) : "";
+  tr.querySelector(".st").innerHTML = `<span class="dot ${esc(r.status)}"></span>${esc(statusText[r.status] || r.status)}`;
+  tr.querySelector(".tx").textContent = fmtBit(r.tx_bps);
+  tr.querySelector(".rx").textContent = fmtBit(r.rx_bps);
+  tr.querySelector(".cpu").innerHTML = meter(r.cpu);
+  tr.querySelector(".mem").innerHTML = meter(r.mem_pct);
+  tr.querySelector(".disk").innerHTML = meter(r.disk_pct, diskTitle);
+  tr.querySelector(".up").textContent = fmtUp(r.uptime_sec);
+}
+
+function updateBoard(groups) {
+  const cards = document.querySelectorAll("#stage .card");
+  groups.forEach((g, i) => {
+    const card = cards[i];
+    if (!card) return;
+    const tx = card.querySelector('[data-k="tx"]');
+    const rx = card.querySelector('[data-k="rx"]');
+    if (tx) tx.textContent = "总上行 " + fmtBit(g.tx_bps);
+    if (rx) rx.textContent = "总下行 " + fmtBit(g.rx_bps);
+    const rows = card.querySelectorAll("tbody tr");
+    (g.rows || []).forEach((r, j) => { if (rows[j]) fillRow(rows[j], r); });
+  });
+}
+
+async function load() {
+  try {
+    const settings = await api("/api/settings");
+    const brand = document.querySelector(".brand");
+    if (brand && settings.site_name) {
+      brand.textContent = settings.site_name;
+      document.title = settings.site_name;
+    }
+    const data = await api("/api/board");
+    if (!document.querySelector(".form input:focus")) paint(data.groups);
+  } catch (e) {
+    if (e.message !== "未登录") err.textContent = e.message;
+  }
+}
+
+document.querySelector("#add").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  err.textContent = "";
+  try {
+    const data = await api("/api/probes", { method: "POST", body: JSON.stringify({
+      name: fd.get("name"), region: fd.get("region"), group: fd.get("group"), url: fd.get("url")
+    }) });
+    ev.target.reset();
+    paint(data.groups);
+  } catch (e) { err.textContent = e.message; }
+};
+
+load();
+setInterval(load, 2000);
+</script>
+</body>
+</html>

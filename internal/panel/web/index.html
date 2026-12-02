@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miao面板</title>
+<style>
+@font-face { font-family: "Newsreader"; src: url("/fonts/newsreader-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("/fonts/newsreader-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-560.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+:root {
+  --bg: #f3efe6;
+  --surface: #fffcf7;
+  --ink: #1c1915;
+  --muted: #6f685f;
+  --line: #e3dcd0;
+  --rust: #9a3412;
+  --on-rust: #fffaf6;
+  --radius: 14px;
+  --sans: "Outfit", "Avenir Next", "PingFang SC", "Noto Sans SC", sans-serif;
+  --serif: "Newsreader", "Iowan Old Style", Palatino, "Songti SC", "Noto Serif SC", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.55; }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+p { text-wrap: pretty; }
+.num { font-variant-numeric: tabular-nums; }
+.shell { min-height: 100vh; display: grid; grid-template-columns: 176px minmax(0, 1fr); }
+.side {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 20px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.brand { font-family: var(--serif); font-size: 20px; padding: 2px 10px 16px; }
+.side nav { display: flex; flex-direction: column; gap: 2px; }
+.side nav button, .side nav a {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+}
+.side nav button:hover, .side nav a:hover { background: #f6f1e8; }
+.side nav button.on, .side nav a.on { background: #f4e7df; color: var(--rust); }
+.main { padding: 22px 22px 48px; min-width: 0; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.mark { font-family: var(--serif); font-size: 28px; line-height: 1.1; }
+.mark small { display: block; margin-top: 4px; font-family: var(--sans); font-size: 13px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+.top-actions { display: flex; gap: 8px; align-items: center; }
+.btn, .btn-ghost {
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
+}
+.btn { background: var(--rust); color: var(--on-rust); border-color: var(--rust); }
+.btn:hover { filter: brightness(1.08); }
+.btn:active, .btn-ghost:active { transform: translateY(1px); }
+.btn-ghost:hover, .row:hover { border-color: #cfc6b8; background: #fff; }
+.btn-ghost:active { background: var(--bg); }
+.btn.on, .btn-ghost.on { border-color: var(--rust); color: var(--rust); }
+.btn.on { color: var(--on-rust); }
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.sheet {
+  width: min(440px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 28px 28px 24px;
+  box-shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+}
+.sheet h1 { font-size: 36px; font-weight: 400; font-style: italic; line-height: 1.15; }
+.lede { color: var(--muted); margin: 12px 0 22px; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+input, select, textarea { box-sizing: border-box; }
+input, select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 0 12px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  resize: vertical;
+  font: 13px/1.45 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+.hint { margin-top: 14px; color: var(--muted); font-size: 13px; }
+.err { color: var(--rust); font-size: 14px; min-height: 1.2em; margin: 8px 0 0; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row {
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 16px 1.4fr 0.8fr 0.9fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.online { background: var(--rust); }
+.dot.delayed { background: var(--ink); }
+.name { font-weight: 500; }
+.sub { color: var(--muted); font-size: 13px; }
+.empty {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+  background: transparent;
+}
+.back { background: none; border: 0; padding: 0; min-height: 44px; color: var(--muted); }
+.head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin: 8px 0 18px; }
+.status { font-size: 13px; color: var(--muted); }
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.tabs button, .tabs a { background: none; border: 0; min-height: 44px; padding: 0; color: var(--muted); border-bottom: 2px solid transparent; border-radius: 0; text-decoration: none; display: inline-flex; align-items: center; transition: color 0.12s ease; }
+.tabs button:hover, .tabs a:hover { color: var(--ink); }
+.tabs button.on, .tabs a.on { color: var(--ink); border-bottom-color: var(--rust); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; transition: border-color 0.12s ease, transform 0.12s ease; }
+.stat:hover { border-color: #cfc6b8; }
+.stat .k { color: var(--muted); font-size: 13px; }
+.stat .v { font-family: var(--serif); font-size: 28px; line-height: 1.15; margin-top: 4px; }
+.stat .s { color: var(--muted); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 6px; }
+.filters label { font-size: 13px; color: var(--muted); }
+.filters input { display: block; margin-top: 4px; min-height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 0 12px; }
+.note { color: var(--muted); font-size: 13px; min-height: 1.2em; margin: 0 0 12px; }
+.chart-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 8px; margin-bottom: 14px; }
+.chart-box h2 { font-size: 22px; font-weight: 400; margin-bottom: 4px; }
+.chart-box svg { width: 100%; height: 168px; display: block; }
+.chart-box rect { fill: #e7c4b6; cursor: pointer; transition: fill 0.12s ease; }
+.chart-box rect:hover, .chart-box rect.on { fill: var(--rust); }
+.chart-box text { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.traffic-table td { border-top: 1px solid var(--line); padding: 10px 8px; }
+.traffic-table th { text-align: left; font-weight: 400; font-size: 13px; color: var(--muted); padding: 8px; }
+.traffic-table tbody tr { cursor: default; }
+.traffic-table tbody tr:hover td { background: #faf7f2; }
+.share { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; margin-top: 6px; }
+.share i { display: block; height: 100%; background: var(--rust); }
+@media (max-width: 800px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+}
+.name-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  margin: 0 0 14px;
+}
+.name-form label { min-width: 0; }
+.name-form input { width: 100%; min-width: 0; }
+#home-root h2 { font-size: 18px; font-weight: 500; margin-bottom: 12px; }
+.home-box { text-align: left; }
+.home-box h3 { font-size: 15px; font-weight: 500; margin-bottom: 10px; }
+.home-ver { font-weight: 650; font-size: 16px; margin: 0 0 14px; }
+.home-lead { margin: 0 0 12px; line-height: 1.6; }
+.home-points { margin: 0 0 14px; padding: 0; line-height: 1.7; list-style: none; }
+.home-points li { margin: 2px 0; }
+.home-link { margin: 0; }
+.home-link a { color: var(--rust); word-break: break-all; }
+.home-fold { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+.home-fold summary { min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; list-style: none; }
+.home-fold summary::-webkit-details-marker { display: none; }
+.home-fold summary:before { content: "›"; color: var(--muted); }
+.home-fold[open] summary:before { content: "˅"; }
+.home-body { padding: 0 16px 12px 34px; }
+.home-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.home-row span:first-child { color: var(--muted); }
+pre.cmd {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px;
+}
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grid .wide { grid-column: span 2; }
+.form-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+.route {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr auto;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.chart {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 12px 8px;
+  margin: 0;
+}
+.chart figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.chart strong { color: var(--ink); font-weight: 500; }
+.chart svg { width: 100%; height: 120px; display: block; }
+.chart path { fill: none; stroke: var(--rust); stroke-width: 1.75; }
+.chart.empty { color: var(--muted); min-height: 120px; }
+.dialog {
+  position: fixed; inset: 0; z-index: 40; background: rgba(28, 25, 21, 0.28);
+  display: grid; place-items: center; padding: 20px;
+}
+.dialog[hidden] { display: none; }
+.dialog .sheet { max-height: calc(100vh - 40px); overflow: auto; }
+.sheet.wide { width: min(520px, 100%); }
+.rule {
+  display: grid;
+  grid-template-columns: auto 1.3fr 1fr 0.7fr 1.2fr auto;
+  gap: 8px 12px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+.toolbar label { flex: 1 1 140px; min-width: 0; margin: 0; }
+.pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; }
+.pager button[disabled] { opacity: 0.45; }
+.chk { width: 18px; height: 18px; accent-color: var(--rust); }
+.ops { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.member { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.member .grow { flex: 1; }
+.user-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.user-row .name, .user-row .btn-ghost { white-space: nowrap; }
+.user-row .ops { justify-content: flex-start; }
+details.adv { margin-top: 8px; }
+details.adv summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+.menu-btn, .nav-mask { display: none; }
+@media (max-width: 800px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .grid, .charts, .route { grid-template-columns: 1fr; }
+  .grid .wide { grid-column: auto; }
+  .shell { display: block; }
+  .side {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    top: 0;
+    width: min(280px, 86vw);
+    transform: translateX(-105%);
+    transition: transform 0.18s ease;
+  }
+  .shell.nav-open .side { transform: translateX(0); box-shadow: 8px 0 28px rgba(28, 25, 21, 0.12); }
+  .nav-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(28, 25, 21, 0.28);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .shell.nav-open .nav-mask { opacity: 1; pointer-events: auto; }
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 0;
+  }
+  .main { padding: 12px 12px 32px; min-width: 0; }
+  .shell, #rules-root { min-width: 0; max-width: 100%; }
+  .top { align-items: center; }
+  .mark { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .toolbar label { flex: 1 1 calc(50% - 6px); min-width: 0; margin: 0; font-size: 12px; }
+  .toolbar input, .toolbar select { min-height: 36px; min-width: 0; width: 100%; }
+  .toolbar .btn, .toolbar .btn-ghost, .pager button, .pager select {
+    width: auto;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .rule-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .list { display: block; gap: 0; overflow: visible; min-width: 820px; max-width: none; }
+  .rule, .rule-head {
+    display: grid;
+    grid-template-columns: 22px minmax(92px, 1.1fr) minmax(108px, 1.1fr) minmax(72px, 0.7fr) minmax(128px, 1.3fr) max-content;
+    align-items: center;
+    gap: 2px 8px;
+    min-width: 820px;
+    padding: 7px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .rule > * { grid-column: auto; grid-row: auto; min-width: 0; }
+  .rule > .chk { width: 16px; height: 16px; margin: 0; }
+  .rule .btn-ghost { min-height: 28px; padding: 0 8px; font-size: 12px; }
+  .rule .ops { flex-wrap: nowrap; gap: 4px; justify-content: flex-end; margin: 0; }
+  .rule strong { font-size: 14px; font-weight: 500; }
+  .rule .sub { font-size: 12px; line-height: 1.25; }
+  .rule-head { color: var(--muted); font-size: 12px; background: #faf7f2; }
+  .pager { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; margin-top: 8px; }
+  .pager > span { display: inline-flex; align-items: center; min-height: 34px; }
+  #traffic-table { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .traffic-table { min-width: 640px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const root = document.querySelector("#root");
+let nodes = [];
+let openID = null;
+let me = { id: 0, username: "", role: "" };
+let siteName = "Miao面板";
+let ruleQuery = { group: "", name: "", port: "", target: "" };
+let rulePage = 1;
+let rulePageSize = 10;
+let ruleSelected = new Set();
+let board = { forwards: [], groups: [], nodes: [] };
+let tab = "rules";
+let ruleSig = "";
+let busy = false;
+let timer = 0;
+
+function viewFromLocation() {
+  if (location.pathname === "/traffic") return "traffic";
+  if (location.hash === "#rules" || location.hash === "#groups" || location.hash === "#nodes" || location.hash === "#site") return location.hash.slice(1);
+  return "home";
+}
+let view = viewFromLocation();
+function urlForView(v) {
+  if (v === "traffic") return "/traffic";
+  if (v === "rules" || v === "groups" || v === "nodes" || v === "site") return "/#" + v;
+  return "/";
+}
+function applySiteName(name) {
+  siteName = (name || "").trim() || "Miao面板";
+  document.title = siteName;
+  const brand = document.querySelector(".brand");
+  if (brand) brand.textContent = siteName;
+}
+function roleName(role) { return role === "admin" ? "管理员" : "操作员"; }
+const statusText = { online: "在线", delayed: "延迟", offline: "离线", pending: "未注册" };
+
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  let v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return (v >= 100 || i === 0 ? v.toFixed(0) : v.toFixed(1)) + " " + u[i];
+}
+function fmtBps(n) { return fmtBytes(n) + "/s"; }
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, function (c) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c];
+  });
+}
+
+
+async function api(path, opt) {
+  const res = await fetch(path, Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, opt || {}));
+  if (res.status === 401) { showLogin(); throw new Error("未登录"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "请求失败");
+  return data;
+}
+
+async function boot() {
+  try {
+    me = await api("/api/me");
+    try { siteName = (await api("/api/settings")).site_name || siteName; } catch (e) {}
+    showApp();
+  } catch (e) { if (e.message !== "未登录") showLogin(e.message); }
+}
+
+async function showLogin(message) {
+  clearInterval(timer);
+  openID = null;
+  let hint = false;
+  try {
+    const meta = await fetch("/api/meta").then(r => r.json());
+    hint = meta.default_password;
+    if (meta.site_name) siteName = meta.site_name;
+  } catch (e) {}
+  root.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "login";
+  wrap.innerHTML = `
+    <form class="sheet" id="login">
+      <h1 id="login-title">Miao面板</h1>
+      <label for="user">账号</label>
+      <input id="user" name="username" autocomplete="username" value="admin" required>
+      <label for="pass">口令</label>
+      <input id="pass" name="password" type="password" autocomplete="current-password" required>
+      <p class="err" id="login-err"></p>
+      <div class="form-row"><button class="btn" type="submit">进入</button></div>
+      ${hint ? '<p class="hint">初始账号 admin，口令 admin。进去之后请改掉。</p>' : ""}
+    </form>`;
+  root.appendChild(wrap);
+  wrap.querySelector("#login-title").textContent = siteName;
+  if (message) wrap.querySelector("#login-err").textContent = message;
+  wrap.querySelector("#login").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    try {
+      await api("/api/login", { method: "POST", body: JSON.stringify({ username: fd.get("username"), password: fd.get("password") }) });
+      me = await api("/api/me");
+      showApp();
+    } catch (e) {
+      wrap.querySelector("#login-err").textContent = e.message;
+    }
+  });
+}
+
+function showApp() {
+  root.innerHTML = `
+    <div class="shell" id="shell">
+      <div class="nav-mask" id="nav-mask"></div>
+      <aside class="side">
+        <div class="brand">Miao面板</div>
+        <nav id="nav">
+          <button type="button" data-view="home">首页</button>
+          <button type="button" data-view="rules">规则</button>
+          <button type="button" data-view="groups">入口组</button>
+          <button type="button" data-view="nodes">节点</button>
+          <button type="button" data-view="traffic">流量</button>
+          <button type="button" data-view="site" id="nav-site">站点管理</button>
+          <a href="/tz">探针</a>
+        </nav>
+      </aside>
+      <div class="main">
+        <header class="top">
+          <div class="mark"><button class="menu-btn" type="button" id="menu-btn" aria-label="菜单"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><span id="page-title">规则</span></div>
+          <div class="top-actions">
+            <button class="btn" type="button" id="primary">添加规则</button>
+          </div>
+        </header>
+        <div id="stage"></div>
+      </div>
+    </div>
+    <div class="dialog" id="rule-dialog" hidden>
+      <form class="sheet wide" id="rule-form">
+        <h2 id="rule-title">添加规则</h2>
+        <label>名称<input name="name" required maxlength="64" placeholder="站点" autocomplete="off"></label>
+        <label>入口组<select name="group_id" id="rule-group" required></select></label>
+        <label>监听端口<input name="port" type="number" min="0" max="65535" placeholder="留空则自动分配"></label>
+        <label>目标<input name="target" required placeholder="1.2.3.4:443" autocomplete="off"></label>
+        <label>SNI<input name="sni" placeholder="留空整口；example.com；*.example.com；*" autocomplete="off"></label>
+        <label>协议<select name="proto">
+          <option value="both">TCP + UDP</option>
+          <option value="tcp">仅 TCP</option>
+          <option value="udp">仅 UDP</option>
+        </select></label>
+        <details class="adv">
+          <summary>高级选项</summary>
+          <label>监听地址<input name="bind" value="0.0.0.0"></label>
+          <div class="grid">
+            <label>上行 B/s<input name="up_bps" type="number" min="0" value="0"></label>
+            <label>下行 B/s<input name="down_bps" type="number" min="0" value="0"></label>
+            <label>配额（字节）<input name="quota_bytes" type="number" min="0" value="0"></label>
+            <label>最大连接<input name="max_conns" type="number" min="0" value="0"></label>
+          </div>
+        </details>
+        <p class="err" id="rule-err"></p>
+        <div class="form-row" style="gap:8px;display:flex">
+          <button class="btn-ghost" type="button" id="rule-reset" hidden>重置配额</button>
+          <button class="btn-ghost" type="button" id="rule-cancel">取消</button>
+          <button class="btn" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
+    <div class="dialog" id="import-dialog" hidden>
+      <form class="sheet wide" id="import-form">
+        <h2>批量导入</h2>
+        <label>入口组<select name="group_id" id="import-group" required></select></label>
+        <label>规则<textarea name="text" rows="12" required placeholder="一行一条"></textarea></label>
+        <p class="err" id="import-err"></p>
+        <div class="form-row" style="gap:8px;display:flex">
+          <button class="btn-ghost" type="button" id="import-cancel">取消</button>
+          <button class="btn" type="submit" id="import-save">导入</button>
+        </div>
+      </form>
+    </div>
+    <div class="dialog" id="group-dialog" hidden>
+      <form class="sheet" id="group-form">
+        <h2>添加入口组</h2>
+        <label>名称<input name="name" required maxlength="64" placeholder="香港" autocomplete="off"></label>
+        <p class="err" id="group-err"></p>
+        <div class="form-row" style="gap:8px;display:flex">
+          <button class="btn-ghost" type="button" id="group-cancel">取消</button>
+          <button class="btn" type="submit">创建</button>
+        </div>
+      </form>
+    </div>
+    <div class="dialog" id="rename-dialog" hidden>
+      <form class="sheet" id="rename-form">
+        <h2 id="rename-title">改名</h2>
+        <label>名称<input name="name" required maxlength="64" autocomplete="off"></label>
+        <p class="err" id="rename-err"></p>
+        <div class="form-row" style="gap:8px;display:flex">
+          <button class="btn-ghost" type="button" id="rename-cancel">取消</button>
+          <button class="btn" type="submit" id="rename-save">保存</button>
+        </div>
+      </form>
+    </div>
+    <div class="dialog" id="ask-dialog" hidden>
+      <form class="sheet" id="ask-form">
+        <h2 id="ask-title">确认</h2>
+        <p class="lede" id="ask-text"></p>
+        <div class="form-row" style="gap:8px;display:flex">
+          <button class="btn-ghost" type="button" id="ask-cancel">取消</button>
+          <button class="btn" type="submit" id="ask-ok">确定</button>
+        </div>
+      </form>
+    </div>
+    <div class="dialog" id="node-dialog" hidden>
+      <form class="sheet" id="node-form">
+        <h2>添加节点</h2>
+        <label for="node-name">名称</label>
+        <input id="node-name" name="name" required maxlength="64" placeholder="香港入口" autocomplete="off">
+        <p class="err" id="node-err"></p>
+        <div class="form-row" style="gap:8px;display:flex">
+          <button class="btn-ghost" type="button" id="node-cancel">取消</button>
+          <button class="btn" type="submit">创建</button>
+        </div>
+      </form>
+    </div>
+    <div class="dialog" id="pass-dialog" hidden>
+      <form class="sheet" id="pass-form">
+        <h2>修改口令</h2>
+        <label>原口令</label><input name="old" type="password" required>
+        <label>新口令</label><input name="new" type="password" minlength="8" required>
+        <p class="err" id="pass-err"></p>
+        <div class="form-row" style="gap:8px;display:flex">
+          <button class="btn-ghost" type="button" id="pass-cancel">取消</button>
+          <button class="btn" type="submit">保存</button>
+        </div>
+      </form>
+    </div>`;
+  document.querySelector("#pass-cancel").onclick = () => { document.querySelector("#pass-dialog").hidden = true; };
+  applySiteName(siteName);
+  document.querySelector("#node-cancel").onclick = () => { document.querySelector("#node-dialog").hidden = true; };
+  document.querySelector("#node-form").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const name = new FormData(ev.target).get("name");
+    busy = true;
+    try {
+      const d = await api("/api/nodes", { method: "POST", body: JSON.stringify({ name }) });
+      document.querySelector("#node-dialog").hidden = true;
+      ev.target.reset();
+      view = "nodes";
+      openID = d.node.id;
+      tab = "rules";
+      ruleSig = "";
+      renderDetail(d, true);
+    } catch (e) { document.querySelector("#node-err").textContent = e.message; }
+    finally { busy = false; }
+  };
+  document.querySelector("#pass-form").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    try {
+      await api("/api/password", { method: "POST", body: JSON.stringify({ old: fd.get("old"), new: fd.get("new") }) });
+      showLogin("口令已改，请重新登录");
+    } catch (e) { document.querySelector("#pass-err").textContent = e.message; }
+  };
+  document.querySelector("#rule-cancel").onclick = () => { document.querySelector("#rule-dialog").hidden = true; };
+  document.querySelector("#import-cancel").onclick = () => { document.querySelector("#import-dialog").hidden = true; };
+  document.querySelector("#import-form").onsubmit = submitImport;
+  document.querySelector("#group-cancel").onclick = () => { document.querySelector("#group-dialog").hidden = true; };
+  document.querySelector("#rename-cancel").onclick = () => { document.querySelector("#rename-dialog").hidden = true; };
+  document.querySelector("#rename-form").onsubmit = submitRename;
+  document.querySelector("#ask-cancel").onclick = () => { document.querySelector("#ask-dialog").hidden = true; };
+  document.querySelector("#rule-form").onsubmit = submitRule;
+  document.querySelector("#rule-form [name=sni]").addEventListener("input", () => {
+    const form = document.querySelector("#rule-form");
+    if (form.elements.sni.value.trim()) form.elements.proto.value = "tcp";
+  });
+  document.querySelector("#group-form").onsubmit = submitGroup;
+  document.querySelector("#rule-reset").onclick = async () => {
+    const id = document.querySelector("#rule-form").dataset.id;
+    if (!id) return;
+    busy = true;
+    try {
+      board = await api("/api/forwards/" + id + "/reset", { method: "POST", body: "{}" });
+      document.querySelector("#rule-dialog").hidden = true;
+      renderRules();
+    } catch (e) { document.querySelector("#rule-err").textContent = e.message; }
+    finally { busy = false; }
+  };
+  document.querySelector("#menu-btn").onclick = () => document.querySelector("#shell").classList.toggle("nav-open");
+  document.querySelector("#nav-mask").onclick = () => document.querySelector("#shell").classList.remove("nav-open");
+  document.querySelectorAll("#nav [data-view]").forEach(btn => btn.onclick = () => {
+    document.querySelector("#shell").classList.remove("nav-open");
+    view = btn.dataset.view;
+    openID = null;
+    history.pushState({ view: view }, "", urlForView(view));
+    refresh();
+  });
+  window.addEventListener("popstate", () => {
+    view = viewFromLocation();
+    openID = null;
+    refresh();
+  });
+  paintPrimary();
+  openID = null;
+  refresh();
+  clearInterval(timer);
+  timer = setInterval(refresh, 2000);
+}
+
+function paintPrimary() {
+  const b = document.querySelector("#primary");
+  if (!b) return;
+  document.querySelectorAll("#nav [data-view]").forEach(btn => btn.classList.toggle("on", btn.dataset.view === view));
+  const copy = {
+    home: ["首页"],
+    rules: ["规则"],
+    groups: ["入口组"],
+    nodes: ["节点"],
+    traffic: ["流量"],
+    site: ["站点管理"]
+  }[view] || ["规则"];
+  const title = document.querySelector("#page-title");
+  if (title) title.textContent = copy[0];
+  if (view === "home" || view === "traffic" || view === "site") {
+    b.hidden = true;
+    return;
+  }
+  b.hidden = false;
+  if (view === "groups") {
+    b.textContent = "添加入口组";
+    b.onclick = () => {
+      document.querySelector("#group-err").textContent = "";
+      document.querySelector("#group-dialog").hidden = false;
+      document.querySelector("#group-form input").focus();
+    };
+  } else if (view === "nodes") {
+    b.textContent = "添加节点";
+    b.onclick = () => {
+      document.querySelector("#node-err").textContent = "";
+      document.querySelector("#node-dialog").hidden = false;
+      document.querySelector("#node-name").focus();
+    };
+  } else {
+    b.textContent = "添加规则";
+    b.onclick = () => openRuleDialog(null);
+  }
+}
+
+function dialogOpen() {
+  return !!document.querySelector(".dialog:not([hidden])");
+}
+
+async function refresh() {
+  if (busy || dialogOpen()) return;
+  try {
+    if (view === "home") {
+      board = await api("/api/rules");
+      nodes = board.nodes || [];
+      renderHome();
+      paintPrimary();
+      return;
+    }
+    if (view === "nodes") {
+      if (!openID) {
+        const data = await api("/api/nodes");
+        nodes = data.nodes || [];
+        renderList();
+      } else {
+        const d = await api("/api/nodes/" + openID);
+        renderDetail(d, false);
+      }
+      paintPrimary();
+      return;
+    }
+    if (view === "traffic") {
+      await renderTraffic();
+      paintPrimary();
+      return;
+    }
+    if (view === "site") {
+      await renderSite();
+      paintPrimary();
+      return;
+    }
+    board = await api("/api/rules");
+    nodes = board.nodes || [];
+    if (view === "groups") renderGroups();
+    else renderRules();
+    paintPrimary();
+  } catch (e) { if (e.message !== "未登录") console.error(e); }
+}
+
+function homeLine(host, k, v) {
+  const row = document.createElement("div");
+  row.className = "home-row";
+  const a = document.createElement("span");
+  a.textContent = k;
+  const b = document.createElement("span");
+  b.textContent = v;
+  row.append(a, b);
+  host.appendChild(row);
+}
+
+function renderHome() {
+  const stage = document.querySelector("#stage");
+  if (!stage) return;
+  if (!document.querySelector("#home-root")) {
+    stage.innerHTML = `
+      <section id="home-root">
+        <h2>欢迎使用</h2>
+        <p class="home-ver">Miaopanel 面板版本: 1.0</p>
+        <section class="card home-box">
+          <h3>面板介绍</h3>
+          <p class="home-lead">Miaopanel是一款免费高性能的个人转发面板。</p>
+          <ul class="home-points">
+            <li>支持 TCP 和 UDP 同时转发。采用 splice 零拷贝，管道大小可按机器单独设置。</li>
+            <li>同一端口按 SNI 分流，只识别域名，不解密流量。</li>
+          </ul>
+          <p class="home-link"><a href="https://github.com/feimiaoyun/Miaopanel" target="_blank" rel="noopener">https://github.com/feimiaoyun/Miaopanel</a></p>
+        </section>
+        <details class="home-fold">
+          <summary>站点信息</summary>
+          <div class="home-body" id="home-site"></div>
+        </details>
+        <details class="home-fold">
+          <summary>后端信息</summary>
+          <div class="home-body" id="home-run"></div>
+        </details>
+      </section>`;
+  }
+  const site = document.querySelector("#home-site");
+  const run = document.querySelector("#home-run");
+  if (!site || !run) return;
+  site.replaceChildren();
+  homeLine(site, "名称", "Miaopanel");
+  homeLine(site, "当前账号", me.username || "—");
+  homeLine(site, "角色", roleName(me.role));
+  const ns = board.nodes || [];
+  const online = ns.filter(n => n.status === "online").length;
+  run.replaceChildren();
+  homeLine(run, "节点", ns.length + " 台，" + online + " 台在线");
+  homeLine(run, "入口组", (board.groups || []).length + " 个");
+  homeLine(run, "规则", (board.forwards || []).length + " 条");
+}
+
+function ask(title, text, okLabel, fn) {
+  document.querySelector("#ask-title").textContent = title;
+  document.querySelector("#ask-text").textContent = text;
+  document.querySelector("#ask-ok").textContent = okLabel || "确定";
+  const form = document.querySelector("#ask-form");
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    document.querySelector("#ask-dialog").hidden = true;
+    await fn();
+  };
+  document.querySelector("#ask-dialog").hidden = false;
+}
+
+function protoLabel(p) {
+  if (p === "tcp") return "仅 TCP";
+  if (p === "udp") return "仅 UDP";
+  return "TCP + UDP";
+}
+
+function ruleHint(f) {
+  const s = (f.sni || "").trim();
+  if (!s) return protoLabel(f.proto);
+  if (s === "*") return "TCP · 默认";
+  if (s.startsWith("*.")) return "TCP · " + s;
+  return "TCP · SNI " + s;
+}
+
+function filteredRules() {
+  const qn = ruleQuery.name.trim().toLowerCase();
+  const qt = ruleQuery.target.trim().toLowerCase();
+  const qp = ruleQuery.port.trim();
+  return (board.forwards || []).filter(f => {
+    if (ruleQuery.group && f.group_id !== ruleQuery.group) return false;
+    if (qn && !(f.name || "").toLowerCase().includes(qn)) return false;
+    if (qp && String(f.port) !== qp) return false;
+    if (qt && !(f.target || "").toLowerCase().includes(qt)) return false;
+    return true;
+  });
+}
+
+function exportRuleLine(f) {
+  const o = { dest: [f.target], listen_port: f.port, name: f.name };
+  if ((f.sni || "").trim()) o.tls = { sni: f.sni };
+  return JSON.stringify(o);
+}
+
+function downloadText(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function renderRules() {
+  const stage = document.querySelector("#stage");
+  if (!stage) return;
+  if (!document.querySelector("#rules-root")) {
+    stage.innerHTML = `
+      <div id="rules-root">
+        <div class="toolbar" id="rule-tools">
+          <label>入口组<select id="rule-filter-group"><option value="">全部入口组</option></select></label>
+          <label>名称<input id="rule-filter-name" placeholder="模糊" autocomplete="off"></label>
+          <label>端口<input id="rule-filter-port" inputmode="numeric" placeholder="精确" autocomplete="off"></label>
+          <label>出口<input id="rule-filter-target" placeholder="地址或端口" autocomplete="off"></label>
+          <button class="btn-ghost" type="button" id="rule-import">导入</button>
+          <button class="btn-ghost" type="button" id="rule-export">导出</button>
+          <button class="btn-ghost" type="button" id="rule-enable">启用</button>
+          <button class="btn-ghost" type="button" id="rule-disable">停用</button>
+          <button class="btn-ghost" type="button" id="rule-delete">删除</button>
+        </div>
+        <div id="rule-list" class="rule-scroll"></div>
+        <div class="pager" id="rule-pager"></div>
+      </div>`;
+    const bindFilter = (id, key) => {
+      const el = document.querySelector(id);
+      el.addEventListener("input", () => {
+        ruleQuery[key] = el.value;
+        rulePage = 1;
+        paintRulePage();
+      });
+    };
+    bindFilter("#rule-filter-name", "name");
+    bindFilter("#rule-filter-port", "port");
+    bindFilter("#rule-filter-target", "target");
+    document.querySelector("#rule-filter-group").onchange = (ev) => {
+      ruleQuery.group = ev.target.value;
+      rulePage = 1;
+      paintRulePage();
+    };
+    document.querySelector("#rule-import").onclick = openImport;
+    document.querySelector("#rule-export").onclick = () => {
+      const rows = filteredRules().filter(f => ruleSelected.size === 0 || ruleSelected.has(f.id));
+      if (!rows.length) return;
+      downloadText("rules.json", rows.map(exportRuleLine).join("\n") + "\n");
+    };
+    document.querySelector("#rule-enable").onclick = () => batchRules("enable");
+    document.querySelector("#rule-disable").onclick = () => batchRules("disable");
+    document.querySelector("#rule-delete").onclick = () => batchRules("delete");
+  }
+  const sel = document.querySelector("#rule-filter-group");
+  const current = ruleQuery.group;
+  const groups = board.groups || [];
+  const sig = groups.map(g => g.id + ":" + g.name).join("|");
+  if (sel.dataset.sig !== sig) {
+    sel.dataset.sig = sig;
+    sel.innerHTML = `<option value="">全部入口组</option>`;
+    for (const g of groups) {
+      const o = document.createElement("option");
+      o.value = g.id;
+      o.textContent = g.name;
+      sel.appendChild(o);
+    }
+    sel.value = current;
+    if (sel.value !== current) ruleQuery.group = "";
+  }
+  paintRulePage();
+}
+
+function paintRulePage() {
+  const host = document.querySelector("#rule-list");
+  const pager = document.querySelector("#rule-pager");
+  if (!host || !pager) return;
+  const all = filteredRules();
+  const pages = Math.max(1, Math.ceil(all.length / rulePageSize));
+  if (rulePage > pages) rulePage = pages;
+  if (rulePage < 1) rulePage = 1;
+  const start = (rulePage - 1) * rulePageSize;
+  const page = all.slice(start, start + rulePageSize);
+  host.innerHTML = "";
+  if (!(board.forwards || []).length) {
+    host.innerHTML = `<div class="empty">还没有规则。</div>`;
+  } else if (!all.length) {
+    host.innerHTML = `<div class="empty">没有符合的规则。</div>`;
+  } else {
+    const head = document.createElement("div");
+    head.className = "rule rule-head";
+    const allOn = page.length > 0 && page.every(f => ruleSelected.has(f.id));
+    head.innerHTML = `<input class="chk" type="checkbox" id="rule-page-all"><strong>规则</strong><div>入口组</div><div>端口</div><div>出口</div><div></div>`;
+    head.querySelector("#rule-page-all").checked = allOn;
+    head.querySelector("#rule-page-all").onchange = (ev) => {
+      for (const f of page) {
+        if (ev.target.checked) ruleSelected.add(f.id);
+        else ruleSelected.delete(f.id);
+      }
+      paintRulePage();
+    };
+    host.appendChild(head);
+    const box = document.createElement("div");
+    box.className = "list";
+    for (const f of page) {
+      const row = document.createElement("div");
+      row.className = "rule";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.className = "chk";
+      chk.checked = ruleSelected.has(f.id);
+      chk.onchange = () => {
+        if (chk.checked) ruleSelected.add(f.id);
+        else ruleSelected.delete(f.id);
+        paintRulePage();
+      };
+      const name = document.createElement("div");
+      name.innerHTML = `<strong></strong><div class="sub"></div>`;
+      name.querySelector("strong").textContent = f.name;
+      name.querySelector(".sub").textContent = f.enabled ? "正常" : "暂停";
+      const entry = document.createElement("div");
+      entry.innerHTML = `<div></div><div class="sub"></div>`;
+      entry.firstChild.textContent = f.group_name;
+      entry.lastChild.textContent = f.members + " 台入口 · " + f.online + " 在线";
+      const port = document.createElement("div");
+      port.className = "num";
+      port.innerHTML = `<div></div><div class="sub"></div>`;
+      port.firstChild.textContent = String(f.port);
+      port.lastChild.textContent = ruleHint(f);
+      const dest = document.createElement("div");
+      dest.innerHTML = `<div class="num"></div><div class="sub num"></div>`;
+      dest.firstChild.textContent = f.target;
+      dest.lastChild.textContent = "↑ " + fmtBytes(f.up) + "  ↓ " + fmtBytes(f.down);
+      const ops = document.createElement("div");
+      ops.className = "ops";
+      const edit = document.createElement("button");
+      edit.className = "btn-ghost";
+      edit.type = "button";
+      edit.textContent = "编辑";
+      edit.onclick = () => openRuleDialog(f);
+      const pause = document.createElement("button");
+      pause.className = "btn-ghost";
+      pause.type = "button";
+      pause.textContent = f.enabled ? "暂停" : "启动";
+      pause.onclick = () => toggleForward(f);
+      const del = document.createElement("button");
+      del.className = "btn-ghost";
+      del.type = "button";
+      del.textContent = "删除";
+      del.onclick = () => ask("删除规则", "「" + f.name + "」会从这一组的每台入口上拿掉。已经在转的连接会断开。", "删除", () => actForward("/api/forwards/" + f.id, "DELETE"));
+      ops.append(edit, pause, del);
+      row.append(chk, name, entry, port, dest, ops);
+      box.appendChild(row);
+    }
+    host.appendChild(box);
+  }
+  pager.innerHTML = "";
+  const info = document.createElement("span");
+  info.className = "sub";
+  info.textContent = "共 " + all.length + " 条";
+  const prev = document.createElement("button");
+  prev.className = "btn-ghost";
+  prev.type = "button";
+  prev.textContent = "上一页";
+  prev.disabled = rulePage <= 1;
+  prev.onclick = () => { rulePage--; paintRulePage(); };
+  const num = document.createElement("span");
+  num.textContent = rulePage + " / " + pages;
+  const next = document.createElement("button");
+  next.className = "btn-ghost";
+  next.type = "button";
+  next.textContent = "下一页";
+  next.disabled = rulePage >= pages;
+  next.onclick = () => { rulePage++; paintRulePage(); };
+  const size = document.createElement("select");
+  for (const n of [10, 20, 50, 100]) {
+    const o = document.createElement("option");
+    o.value = String(n);
+    o.textContent = n + " 条/页";
+    if (n === rulePageSize) o.selected = true;
+    size.appendChild(o);
+  }
+  size.onchange = () => {
+    rulePageSize = Number(size.value) || 10;
+    rulePage = 1;
+    paintRulePage();
+  };
+  const pick = document.createElement("button");
+  pick.className = "btn-ghost";
+  pick.type = "button";
+  pick.textContent = ruleSelected.size ? "取消全选" : "全选";
+  pick.onclick = () => {
+    if (ruleSelected.size) ruleSelected.clear();
+    else for (const f of all) ruleSelected.add(f.id);
+    paintRulePage();
+  };
+  const exp = document.querySelector("#rule-export");
+  if (exp) exp.textContent = ruleSelected.size ? "导出已选" : "导出";
+  pager.append(info, prev, num, next, size, pick);
+}
+
+async function batchRules(action) {
+  const ids = Array.from(ruleSelected);
+  if (!ids.length) {
+    alert("先勾选规则");
+    return;
+  }
+  const run = async () => {
+    board = await api("/api/forwards/batch", { method: "POST", body: JSON.stringify({ ids: ids, action: action }) });
+    if (action === "delete") ruleSelected.clear();
+    renderRules();
+  };
+  if (action === "delete") {
+    ask("批量删除", "删除选中的 " + ids.length + " 条规则。这些入口上已经在转的连接会断开。", "删除", async () => {
+      busy = true;
+      try { await run(); }
+      catch (e) { alert(e.message); }
+      finally { busy = false; }
+    });
+    return;
+  }
+  busy = true;
+  try { await run(); }
+  catch (e) { alert(e.message); }
+  finally { busy = false; }
+}
+
+function openImport() {
+  const sel = document.querySelector("#import-group");
+  sel.innerHTML = "";
+  const groups = board.groups || [];
+  if (!groups.length) {
+    document.querySelector("#import-err").textContent = "先去添加入口组";
+  } else {
+    document.querySelector("#import-err").textContent = "";
+  }
+  for (const g of groups) {
+    const o = document.createElement("option");
+    o.value = g.id;
+    o.textContent = g.name;
+    sel.appendChild(o);
+  }
+  if (ruleQuery.group) sel.value = ruleQuery.group;
+  document.querySelector("#import-form").elements.text.value = "";
+  document.querySelector("#import-dialog").hidden = false;
+}
+
+async function submitImport(ev) {
+  ev.preventDefault();
+  const form = ev.target;
+  const btn = document.querySelector("#import-save");
+  btn.disabled = true;
+  btn.textContent = "正在导入";
+  try {
+    const data = await api("/api/forwards/import", { method: "POST", body: JSON.stringify({
+      group_id: new FormData(form).get("group_id"),
+      text: form.elements.text.value
+    }) });
+    board = data;
+    const imp = data.import || { created: 0, errors: [] };
+    const bad = imp.errors || [];
+    if (bad.length) {
+      document.querySelector("#import-err").textContent = "导入 " + imp.created + " 条，跳过 " + bad.length + " 条：" + bad.slice(0, 3).map(e => "第" + e.line + "行 " + e.error).join("；");
+    } else {
+      document.querySelector("#import-dialog").hidden = true;
+    }
+    view = "rules";
+    renderRules();
+  } catch (e) {
+    document.querySelector("#import-err").textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "导入";
+  }
+}
+
+function openRuleDialog(f) {
+  const form = document.querySelector("#rule-form");
+  form.reset();
+  form.dataset.id = f ? f.id : "";
+  document.querySelector("#rule-title").textContent = f ? "编辑规则" : "添加规则";
+  document.querySelector("#rule-err").textContent = "";
+  document.querySelector("#rule-reset").hidden = !f;
+  const sel = document.querySelector("#rule-group");
+  sel.innerHTML = "";
+  const groups = board.groups || [];
+  if (!groups.length) {
+    const o = document.createElement("option");
+    o.value = "";
+    o.textContent = "先去添加入口组";
+    sel.appendChild(o);
+  }
+  for (const g of groups) {
+    const o = document.createElement("option");
+    o.value = g.id;
+    o.textContent = g.name + " · " + (g.members || []).length + " 台";
+    sel.appendChild(o);
+  }
+  if (f) {
+    form.elements.name.value = f.name;
+    form.elements.group_id.value = f.group_id;
+    form.elements.port.value = f.port;
+    form.elements.target.value = f.target;
+    form.elements.sni.value = f.sni || "";
+    form.elements.proto.value = f.proto || "both";
+    form.elements.bind.value = f.bind || "0.0.0.0";
+    form.elements.up_bps.value = f.up_bps || 0;
+    form.elements.down_bps.value = f.down_bps || 0;
+    form.elements.quota_bytes.value = f.quota_bytes || 0;
+    form.elements.max_conns.value = f.max_conns || 0;
+  } else {
+    form.elements.proto.value = "both";
+    form.elements.bind.value = "0.0.0.0";
+  }
+  document.querySelector("#rule-dialog").hidden = false;
+  form.elements.name.focus();
+}
+
+async function submitRule(ev) {
+  ev.preventDefault();
+  const form = ev.target;
+  const fd = new FormData(form);
+  const sni = (fd.get("sni") || "").trim();
+  const body = {
+    name: fd.get("name"),
+    group_id: fd.get("group_id"),
+    port: Number(fd.get("port") || 0),
+    target: fd.get("target"),
+    sni: sni,
+    proto: sni ? "tcp" : (fd.get("proto") || "both"),
+    bind: fd.get("bind") || "0.0.0.0",
+    up_bps: Number(fd.get("up_bps") || 0),
+    down_bps: Number(fd.get("down_bps") || 0),
+    quota_bytes: Number(fd.get("quota_bytes") || 0),
+    max_conns: Number(fd.get("max_conns") || 0)
+  };
+  const id = form.dataset.id;
+  busy = true;
+  try {
+    board = await api(id ? "/api/forwards/" + id : "/api/forwards", {
+      method: id ? "PATCH" : "POST",
+      body: JSON.stringify(body)
+    });
+    document.querySelector("#rule-dialog").hidden = true;
+    view = "rules";
+    renderRules();
+  } catch (e) { document.querySelector("#rule-err").textContent = e.message; }
+  finally { busy = false; }
+}
+
+async function submitGroup(ev) {
+  ev.preventDefault();
+  const name = new FormData(ev.target).get("name");
+  busy = true;
+  try {
+    board = await api("/api/groups", { method: "POST", body: JSON.stringify({ name }) });
+    document.querySelector("#group-dialog").hidden = true;
+    ev.target.reset();
+    view = "groups";
+    renderGroups();
+  } catch (e) { document.querySelector("#group-err").textContent = e.message; }
+  finally { busy = false; }
+}
+
+async function actForward(path, method, body) {
+  busy = true;
+  try {
+    board = await api(path, { method: method || "POST", body: body || "{}" });
+    if (view === "groups") renderGroups();
+    else renderRules();
+  } catch (e) { alert(e.message); }
+  finally { busy = false; }
+}
+
+function openRename(kind, id, name) {
+  const form = document.querySelector("#rename-form");
+  form.dataset.kind = kind;
+  form.dataset.id = id;
+  form.elements.name.value = name || "";
+  document.querySelector("#rename-title").textContent = kind === "group" ? "修改入口组名称" : "修改节点名称";
+  document.querySelector("#rename-err").textContent = "";
+  document.querySelector("#rename-dialog").hidden = false;
+  form.elements.name.focus();
+  form.elements.name.select();
+}
+
+async function submitRename(ev) {
+  ev.preventDefault();
+  const form = ev.target;
+  const btn = document.querySelector("#rename-save");
+  btn.disabled = true;
+  btn.textContent = "正在保存";
+  try {
+    const data = await api((form.dataset.kind === "group" ? "/api/groups/" : "/api/nodes/") + form.dataset.id, {
+      method: "PATCH",
+      body: JSON.stringify({ name: form.elements.name.value })
+    });
+    document.querySelector("#rename-dialog").hidden = true;
+    if (form.dataset.kind === "group") {
+      board = data;
+      renderGroups();
+    } else {
+      refresh();
+    }
+  } catch (e) {
+    document.querySelector("#rename-err").textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "保存";
+  }
+}
+
+function toggleForward(f) {
+  actForward("/api/forwards/" + f.id + "/enabled", "POST", JSON.stringify({ enabled: !f.enabled }));
+}
+
+function renderGroups() {
+  const stage = document.querySelector("#stage");
+  if (!stage) return;
+  stage.innerHTML = "";
+  const groups = board.groups || [];
+  if (!groups.length) {
+    const p = document.createElement("div");
+    p.className = "empty";
+    p.textContent = "还没有入口组。";
+    stage.appendChild(p);
+    return;
+  }
+  for (const g of groups) {
+    const card = document.createElement("div");
+    card.className = "card";
+    const top = document.createElement("div");
+    top.className = "head";
+    const h = document.createElement("h3");
+    h.textContent = g.name;
+    const rename = document.createElement("button");
+    rename.className = "btn-ghost";
+    rename.type = "button";
+    rename.textContent = "改名";
+    rename.onclick = () => openRename("group", g.id, g.name);
+    top.append(h, rename);
+    card.appendChild(top);
+    const sub = document.createElement("p");
+    sub.className = "sub";
+    sub.textContent = (g.members || []).length + " 台入口";
+    card.appendChild(sub);
+    if (!(g.members || []).length) {
+      const empty = document.createElement("p");
+      empty.className = "sub";
+      empty.textContent = "还没有机器。";
+      card.appendChild(empty);
+    }
+    for (const m of g.members || []) {
+      const line = document.createElement("div");
+      line.className = "member";
+      const dot = document.createElement("span");
+      dot.className = "dot " + (m.status || "");
+      const label = document.createElement("div");
+      label.className = "grow";
+      label.innerHTML = `<strong></strong><div class="sub"></div>`;
+      label.querySelector("strong").textContent = m.name;
+      label.querySelector(".sub").textContent = statusText[m.status] || m.status;
+      const rm = document.createElement("button");
+      rm.className = "btn-ghost";
+      rm.type = "button";
+      rm.textContent = "移出";
+      rm.onclick = () => ask("移出入口", "「" + m.name + "」不再听「" + g.name + "」的规则。", "移出", () => actForward("/api/groups/" + g.id + "/members/" + m.id, "DELETE"));
+      line.append(dot, label, rm);
+      card.appendChild(line);
+    }
+    const add = document.createElement("form");
+    add.style.display = "flex";
+    add.style.gap = "8px";
+    add.style.alignItems = "flex-end";
+    add.style.marginTop = "12px";
+    add.innerHTML = `<label style="flex:1">加入节点<select name="node_id"></select></label>`;
+    const sel = add.querySelector("select");
+    const have = new Set((g.members || []).map(m => m.id));
+    let choices = 0;
+    for (const n of nodes) {
+      if (have.has(n.id)) continue;
+      const o = document.createElement("option");
+      o.value = n.id;
+      o.textContent = n.name;
+      sel.appendChild(o);
+      choices++;
+    }
+    if (!choices) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = nodes.length ? "节点都已在组里" : "先到节点页添加机器";
+      sel.appendChild(o);
+    }
+    const go = document.createElement("button");
+    go.className = "btn";
+    go.type = "submit";
+    go.textContent = "加入";
+    go.disabled = !choices;
+    add.appendChild(go);
+    add.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const nodeID = new FormData(add).get("node_id");
+      if (!nodeID) return;
+      await actForward("/api/groups/" + g.id + "/members", "POST", JSON.stringify({ node_id: nodeID }));
+    };
+    card.appendChild(add);
+    const kill = document.createElement("button");
+    kill.className = "btn-ghost";
+    kill.type = "button";
+    kill.textContent = "删除这个组";
+    kill.onclick = () => ask("删除入口组", "「" + g.name + "」和里面的规则会一起删掉，机器上的转发会停。", "删除", () => actForward("/api/groups/" + g.id, "DELETE"));
+    const foot = document.createElement("div");
+    foot.className = "form-row";
+    foot.appendChild(kill);
+    card.appendChild(foot);
+    stage.appendChild(card);
+  }
+}
+
+function renderList() {
+  const stage = document.querySelector("#stage");
+  if (!stage) return;
+  stage.innerHTML = "";
+  if (!nodes.length) {
+    const p = document.createElement("div");
+    p.className = "empty";
+    p.textContent = "还没有节点。";
+    stage.appendChild(p);
+    return;
+  }
+  const list = document.createElement("div");
+  list.className = "list";
+  for (const n of nodes) {
+    const b = document.createElement("button");
+    b.className = "row";
+    b.type = "button";
+    b.innerHTML = `
+      <span class="dot ${esc(n.status)}"></span>
+      <span><span class="name"></span><span class="sub" style="display:block"></span></span>
+      <span class="sub hide-sm num"></span>
+      <span class="sub hide-sm num"></span>
+      <span class="sub"></span>`;
+    const slots = b.querySelectorAll("span");
+    b.children[1].children[0].textContent = n.name;
+    b.children[1].children[1].textContent = n.hostname || statusText[n.status] || n.status;
+    b.children[2].textContent = "CPU " + (n.cpu_pct || 0).toFixed(0) + "%";
+    b.children[3].textContent = "↑ " + fmtBps(n.up_bps) + "  ↓ " + fmtBps(n.down_bps);
+    b.children[4].textContent = n.in_sync ? statusText[n.status] : (n.status === "pending" ? "未注册" : "未同步");
+    b.onclick = () => { openID = n.id; tab = "rules"; ruleSig = ""; refresh(); };
+    list.appendChild(b);
+  }
+  stage.appendChild(list);
+}
+
+function ruleSignature(d) {
+  return JSON.stringify((d.listeners || []).map(l => ({
+    id: l.id, bind: l.bind, port: l.port, protocol: l.protocol,
+    routes: (l.routes || []).map(r => [r.id, r.match_type, r.match_value, r.target_host, r.target_port, r.target_ip, r.up_bps, r.down_bps, r.quota_bytes, r.max_conns, r.proxy_protocol, r.reset_id])
+  })));
+}
+
+function renderDetail(d, force) {
+  const stage = document.querySelector("#stage");
+  if (!stage) return;
+  let box = document.querySelector("#detail");
+  if (!box || box.dataset.id !== d.node.id) {
+    stage.innerHTML = `
+      <div id="detail">
+        <button class="back" type="button" id="back">← 节点</button>
+        <div class="head"><div><h2 id="d-name"></h2><div class="status" id="d-status"></div></div>
+          <div class="top-actions">
+            <button class="btn-ghost" type="button" id="rename-node">改名</button>
+            <button class="btn-ghost" type="button" id="del-node">删除节点</button>
+          </div></div>
+        <div id="install"></div>
+        <div id="pane-rules"></div>
+      </div>`;
+    box = document.querySelector("#detail");
+    box.dataset.id = d.node.id;
+    document.querySelector("#back").onclick = () => { openID = null; ruleSig = ""; refresh(); };
+    document.querySelector("#rename-node").onclick = () => openRename("node", box.dataset.id, document.querySelector("#d-name").textContent);
+    document.querySelector("#del-node").onclick = async () => {
+      const btn = document.querySelector("#del-node");
+      if (btn.dataset.arm !== "1") {
+        btn.dataset.arm = "1";
+        btn.textContent = "再点一次，确认删除";
+        setTimeout(() => {
+          if (!btn.isConnected || btn.dataset.arm !== "1") return;
+          btn.dataset.arm = "";
+          btn.textContent = "删除节点";
+        }, 4000);
+        return;
+      }
+      busy = true;
+      try { await api("/api/nodes/" + d.node.id, { method: "DELETE" }); openID = null; ruleSig = ""; }
+      catch (e) { btn.textContent = e.message; }
+      finally { busy = false; refresh(); }
+    };
+    force = true;
+  }
+  paintHead(d);
+  const sig = ruleSignature(d);
+  if (force || sig !== ruleSig) {
+    ruleSig = sig;
+    paintRules(d);
+    paintInstall(d);
+  } else {
+    paintLive(d);
+  }
+}
+
+function paintHead(d) {
+  const n = d.node;
+  document.querySelector("#d-name").textContent = n.name;
+  const bits = [statusText[n.status] || n.status];
+  if (n.hostname) bits.push(n.hostname);
+  if (n.version) bits.push(n.version);
+  bits.push("期望 v" + n.desired_version + " / 已应用 v" + n.applied_version);
+  if (!n.in_sync && n.enrolled) bits.push("未同步");
+  if (n.last_error) bits.push(n.last_error);
+  document.querySelector("#d-status").textContent = bits.join(" · ");
+}
+
+function paintInstall(d) {
+  const host = document.querySelector("#install");
+  host.innerHTML = "";
+  const n = d.node;
+  const card = document.createElement("div");
+  card.className = "card";
+  if (n.token) {
+    card.innerHTML = `<h3>安装命令</h3>`;
+    const pipeRow = document.createElement("label");
+    pipeRow.textContent = "管道大小 KB";
+    const pipe = document.createElement("input");
+    pipe.type = "number";
+    pipe.min = "1";
+    pipe.max = "4096";
+    pipe.value = "256";
+    pipe.setAttribute("inputmode", "numeric");
+    pipeRow.appendChild(pipe);
+    card.appendChild(pipeRow);
+    const pre = document.createElement("pre");
+    pre.className = "cmd";
+    const cmdText = () => {
+      let kb = parseInt(pipe.value, 10);
+      if (!kb || kb <= 0) kb = 256;
+      if (kb > 4096) kb = 4096;
+      return "curl -fsSL " + location.origin + "/install/relayd.sh | bash -s -- --token=" + n.token + " --panel=" + location.origin + " --buffer-size=" + kb;
+    };
+    pre.textContent = cmdText();
+    pipe.addEventListener("input", () => { pre.textContent = cmdText(); });
+    card.appendChild(pre);
+    const row = document.createElement("div");
+    row.className = "form-row";
+    const copy = document.createElement("button");
+    copy.className = "btn";
+    copy.type = "button";
+    copy.textContent = "复制";
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+      } catch (e) {
+        const r = document.createRange();
+        r.selectNodeContents(pre);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        document.execCommand("copy");
+      }
+      copy.textContent = "已复制";
+    };
+    row.appendChild(copy);
+    card.appendChild(row);
+  } else {
+    card.innerHTML = `<h3>安装</h3>`;
+    const row = document.createElement("div");
+    row.className = "form-row";
+    const btn = document.createElement("button");
+    btn.className = "btn-ghost";
+    btn.type = "button";
+    btn.textContent = "重新签发令牌";
+    btn.onclick = async () => {
+      busy = true;
+      try { const next = await api("/api/nodes/" + n.id + "/token", { method: "POST" }); renderDetail(next, true); }
+      catch (e) { alert(e.message); }
+      finally { busy = false; }
+    };
+    row.appendChild(btn);
+    card.appendChild(row);
+  }
+  host.appendChild(card);
+}
+
+function field(label, name, value, type) {
+  return `<label>${esc(label)}<input name="${esc(name)}" type="${type || "text"}" value="${esc(value ?? "")}"></label>`;
+}
+
+function paintRules(d) {
+  const pane = document.querySelector("#pane-rules");
+  pane.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "card";
+  const h = document.createElement("h3");
+  h.textContent = "这台机器正在听";
+  card.appendChild(h);
+  const note = document.createElement("p");
+  note.className = "sub";
+  note.textContent = "在「规则」里改。同一入口组的每台机器都会听同样的端口。";
+  card.appendChild(note);
+  const ls = d.listeners || [];
+  if (!ls.length) {
+    const p = document.createElement("p");
+    p.className = "sub";
+    p.textContent = "还没有下发到这台机器。把它放进入口组，再添加规则。";
+    card.appendChild(p);
+  }
+  for (const l of ls) {
+    for (const r of l.routes || []) {
+      const line = document.createElement("div");
+      line.className = "sub num";
+      line.textContent = l.protocol.toUpperCase() + " " + l.bind + ":" + l.port + " · " + matchLabel(r) + " → " + r.target_host + ":" + r.target_port + "  ·  ↑ " + fmtBytes(r.up) + "  ↓ " + fmtBytes(r.down);
+      card.appendChild(line);
+    }
+  }
+  pane.appendChild(card);
+}
+
+function routeFrom(fd) {
+  return {
+    match_type: fd.get("match_type") || "any",
+    match_value: fd.get("match_value") || "",
+    target_host: fd.get("target_host") || "",
+    target_port: Number(fd.get("target_port") || 0),
+    target_ip: fd.get("target_ip") || "auto",
+    up_bps: Number(fd.get("up_bps") || 0),
+    down_bps: Number(fd.get("down_bps") || 0),
+    quota_bytes: Number(fd.get("quota_bytes") || 0),
+    max_conns: Number(fd.get("max_conns") || 0),
+    proxy_protocol: Number(fd.get("proxy_protocol") || 0)
+  };
+}
+
+function matchLabel(r) {
+  if (r.match_type === "any") return "任意";
+  if (r.match_type === "fallback") return "默认";
+  if (r.match_type === "sni_exact") return "SNI " + r.match_value;
+  if (r.match_type === "sni_suffix") return "*." + r.match_value;
+  return r.match_type;
+}
+function liveText(r) {
+  return "↑ " + fmtBytes(r.up) + "  ↓ " + fmtBytes(r.down) + "  ·  " + (r.conns || 0) + " 连接";
+}
+function paintLive(d) {
+  for (const l of d.listeners || []) {
+    for (const r of l.routes || []) {
+      const el = document.querySelector('[data-live="' + CSS.escape(r.id) + '"]');
+      if (el) el.textContent = liveText(r);
+    }
+  }
+}
+
+async function act(nodeID, path, method) {
+  busy = true;
+  try {
+    const next = await api("/api/nodes/" + nodeID + path, { method: method || "POST" });
+    renderDetail(next, true);
+  } catch (e) {
+    const st = document.querySelector("#d-status");
+    if (st) st.textContent = e.message;
+  }
+  finally { busy = false; }
+}
+
+let trafficMode = "rules";
+let trafficData = null;
+
+function cstDate(ms) {
+  return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function todayStr() { return cstDate(Date.now()); }
+
+function renderTraffic() {
+  const stage = document.querySelector("#stage");
+  if (!stage) return;
+  if (!document.querySelector("#traffic-root")) {
+    const t = todayStr();
+    stage.innerHTML = `
+      <div id="traffic-root">
+        <div class="stat-grid" id="traffic-cards"></div>
+        <form class="filters" id="traffic-filters">
+          <label>从<input type="date" name="from" required value="${t}"></label>
+          <label>到<input type="date" name="to" required value="${t}"></label>
+          <button class="btn" type="submit" id="traffic-go">查看</button>
+          <button class="btn-ghost on" type="button" id="traffic-today">今天</button>
+          <button class="btn-ghost" type="button" id="traffic-week">近 7 天</button>
+        </form>
+        <p class="note" id="traffic-note"></p>
+        <section class="chart-box">
+          <h2>近 7 天</h2>
+          <div id="traffic-chart"></div>
+        </section>
+        <div class="tabs" id="traffic-tabs">
+          <button type="button" data-mode="rules" class="on">按规则</button>
+          <button type="button" data-mode="groups">按组</button>
+        </div>
+        <div id="traffic-table"></div>
+      </div>`;
+    const form = document.querySelector("#traffic-filters");
+    form.onsubmit = (ev) => { ev.preventDefault(); markRange(); loadTraffic(document.querySelector("#traffic-go")); };
+    document.querySelector("#traffic-today").onclick = () => {
+      form.from.value = todayStr();
+      form.to.value = todayStr();
+      markRange();
+      loadTraffic(document.querySelector("#traffic-today"));
+    };
+    document.querySelector("#traffic-week").onclick = () => {
+      form.from.value = cstDate(Date.now() - 6 * 86400000);
+      form.to.value = todayStr();
+      markRange();
+      loadTraffic(document.querySelector("#traffic-week"));
+    };
+    document.querySelectorAll("#traffic-tabs [data-mode]").forEach(btn => btn.onclick = () => {
+      trafficMode = btn.dataset.mode;
+      document.querySelectorAll("#traffic-tabs [data-mode]").forEach(b => b.classList.toggle("on", b === btn));
+      paintTrafficTable();
+    });
+  }
+  const focused = document.querySelector("#traffic-root input:focus");
+  if (!focused) return loadTraffic(null);
+}
+
+function markRange() {
+  const form = document.querySelector("#traffic-filters");
+  if (!form) return;
+  const t = todayStr();
+  const week = cstDate(Date.now() - 6 * 86400000);
+  document.querySelector("#traffic-today").classList.toggle("on", form.from.value === t && form.to.value === t);
+  document.querySelector("#traffic-week").classList.toggle("on", form.from.value === week && form.to.value === t);
+}
+
+async function loadTraffic(btn) {
+  const form = document.querySelector("#traffic-filters");
+  if (!form) return;
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "正在查"; }
+  try {
+    trafficData = await api("/api/traffic?from=" + encodeURIComponent(form.from.value) + "&to=" + encodeURIComponent(form.to.value));
+    paintTraffic();
+    const note = document.querySelector("#traffic-note");
+    if (note) note.textContent = "已更新 " + new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  } catch (e) {
+    const note = document.querySelector("#traffic-note");
+    if (note && e.message !== "未登录") note.textContent = e.message;
+  } finally {
+    if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label; }
+  }
+}
+
+function paintTraffic() {
+  const host = document.querySelector("#traffic-cards");
+  if (!host || !trafficData) return;
+  host.innerHTML = "";
+  const t = trafficData.today || {};
+  const y = trafficData.yesterday || {};
+  const tr = trafficData.top_rule;
+  const tg = trafficData.top_group;
+  host.append(
+    statCard("今日总流量", fmtBytes(t.total), "上行 " + fmtBytes(t.upload) + " · 下行 " + fmtBytes(t.download)),
+    statCard("昨日总流量", fmtBytes(y.total), "上行 " + fmtBytes(y.upload) + " · 下行 " + fmtBytes(y.download)),
+    statCard("最高规则", tr ? fmtBytes(tr.total) : "—", tr ? tr.name : "这段时间没有流量"),
+    statCard("最高的组", tg ? fmtBytes(tg.total) : "—", tg ? tg.name : "这段时间没有流量")
+  );
+  paintTrafficChart();
+  paintTrafficTable();
+}
+
+function statCard(k, v, s) {
+  const el = document.createElement("div");
+  el.className = "stat";
+  const a = document.createElement("div"); a.className = "k"; a.textContent = k;
+  const b = document.createElement("div"); b.className = "v num"; b.textContent = v;
+  const c = document.createElement("div"); c.className = "s"; c.textContent = s || "";
+  el.append(a, b, c);
+  return el;
+}
+
+function paintTrafficChart() {
+  const host = document.querySelector("#traffic-chart");
+  const form = document.querySelector("#traffic-filters");
+  if (!host) return;
+  const days = (trafficData && trafficData.days) || [];
+  const max = Math.max(1, ...days.map(d => d.total || 0));
+  const w = 640, h = 156, pad = 24;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "近 7 天总流量");
+  const n = Math.max(days.length, 1);
+  const gap = 12;
+  const bw = (w - pad * 2 - gap * (n - 1)) / n;
+  days.forEach((d, i) => {
+    const bh = ((d.total || 0) / max) * (h - 48);
+    const x = pad + i * (bw + gap);
+    const y = h - 26 - bh;
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", x.toFixed(1));
+    rect.setAttribute("y", (bh > 0 ? y : h - 26).toFixed(1));
+    rect.setAttribute("width", bw.toFixed(1));
+    rect.setAttribute("height", Math.max(bh, 3).toFixed(1));
+    rect.setAttribute("rx", "5");
+    const picked = form && form.from.value === d.date && form.to.value === d.date;
+    if (picked) rect.classList.add("on");
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    title.textContent = d.date + "  " + fmtBytes(d.total);
+    rect.appendChild(title);
+    rect.addEventListener("click", () => {
+      if (!form) return;
+      form.from.value = d.date;
+      form.to.value = d.date;
+      markRange();
+      loadTraffic(null);
+    });
+    svg.appendChild(rect);
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", (x + bw / 2).toFixed(1));
+    label.setAttribute("y", String(h - 8));
+    label.setAttribute("text-anchor", "middle");
+    label.textContent = (d.date || "").slice(5);
+    svg.appendChild(label);
+  });
+  host.replaceChildren(svg);
+}
+
+function paintTrafficTable() {
+  const host = document.querySelector("#traffic-table");
+  if (!host || !trafficData) return;
+  const rows = trafficMode === "groups" ? (trafficData.groups || []) : (trafficData.rules || []);
+  if (!rows.length) {
+    host.className = "empty";
+    host.textContent = "这段日期没有流量。";
+    return;
+  }
+  host.className = "card";
+  const table = document.createElement("table");
+  table.className = "traffic-table";
+  const head = document.createElement("thead");
+  head.innerHTML = trafficMode === "groups"
+    ? "<tr><th>入口组</th><th>上行</th><th>下行</th><th>总流量</th><th class='hide-sm'>占比</th></tr>"
+    : "<tr><th>规则</th><th class='hide-sm'>入口组</th><th>上行</th><th>下行</th><th>总流量</th><th class='hide-sm'>占比</th></tr>";
+  table.appendChild(head);
+  const tb = document.createElement("tbody");
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    if (trafficMode === "groups") {
+      tr.append(td(r.name), td(fmtBytes(r.upload), true), td(fmtBytes(r.download), true), td(fmtBytes(r.total), true));
+    } else {
+      tr.append(td(r.name), td(r.group_name || "未分组"));
+      tr.lastElementChild.classList.add("hide-sm");
+      tr.append(td(fmtBytes(r.upload), true), td(fmtBytes(r.download), true), td(fmtBytes(r.total), true));
+    }
+    const share = document.createElement("td");
+    share.className = "hide-sm";
+    const n = document.createElement("div");
+    n.className = "num";
+    n.textContent = (Number(r.share) || 0).toFixed(1) + "%";
+    const bar = document.createElement("div");
+    bar.className = "share";
+    const i = document.createElement("i");
+    i.style.width = Math.max(0, Math.min(100, Number(r.share) || 0)).toFixed(1) + "%";
+    bar.appendChild(i);
+    share.append(n, bar);
+    tr.appendChild(share);
+    tb.appendChild(tr);
+  }
+  table.appendChild(tb);
+  host.replaceChildren(table);
+}
+
+function td(text, num) {
+  const el = document.createElement("td");
+  if (num) el.className = "num";
+  el.textContent = text;
+  return el;
+}
+
+function roleLabel(role) { return roleName(role); }
+
+async function renderSite() {
+  const stage = document.querySelector("#stage");
+  if (!stage) return;
+  if (!document.querySelector("#site-root")) {
+    const admin = me.role === "admin";
+    stage.innerHTML = `
+      <div id="site-root">
+        ${admin ? `<form class="name-form" id="name-form">
+          <label>站点名称<input name="site_name" required maxlength="32" placeholder="Miao面板" autocomplete="off"></label>
+          <button class="btn" type="submit" id="name-save">保存</button>
+        </form>` : ""}
+        <div class="card self-card">
+          <div>
+            <div class="name" id="self-name"></div>
+            <div class="sub" id="self-role"></div>
+          </div>
+          <div class="ops">
+            <button class="btn-ghost" type="button" id="account">修改口令</button>
+            <button class="btn-ghost" type="button" id="logout">退出</button>
+          </div>
+        </div>
+        ${admin ? `<form class="filters" id="site-form">
+          <label>账号<input name="username" required minlength="2" maxlength="32" placeholder="ops" autocomplete="off"></label>
+          <label>口令<input name="password" required minlength="8" type="password" placeholder="至少 8 位" autocomplete="new-password"></label>
+          <label>角色<select name="role"><option value="staff">操作员</option><option value="admin">管理员</option></select></label>
+          <button class="btn" type="submit" id="site-add">添加账号</button>
+        </form>
+        <p class="note" id="site-note"></p>
+        <div id="site-list"></div>` : ""}
+      </div>`;
+    document.querySelector("#self-name").textContent = me.username || "当前账号";
+    document.querySelector("#self-role").textContent = roleName(me.role);
+    const nameForm = document.querySelector("#name-form");
+    if (nameForm) {
+      const nameInput = nameForm.querySelector("input");
+      nameInput.value = siteName;
+      nameInput.addEventListener("input", () => applySiteName(nameInput.value));
+      nameForm.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const btn = document.querySelector("#name-save");
+        btn.disabled = true;
+        btn.textContent = "正在存";
+        try {
+          const data = await api("/api/settings", { method: "PUT", body: JSON.stringify({ site_name: nameInput.value }) });
+          applySiteName(data.site_name);
+          nameInput.value = siteName;
+          btn.textContent = "已保存";
+        } catch (e) {
+          btn.textContent = "没存上";
+          const note = document.querySelector("#site-note");
+          if (note) note.textContent = e.message;
+        } finally {
+          btn.disabled = false;
+          setTimeout(() => { if (btn.isConnected && btn.textContent !== "正在存") btn.textContent = "保存"; }, 1600);
+        }
+      };
+    }
+    document.querySelector("#account").onclick = () => {
+      document.querySelector("#pass-err").textContent = "";
+      document.querySelector("#pass-dialog").hidden = false;
+    };
+    document.querySelector("#logout").onclick = async () => {
+      const btn = document.querySelector("#logout");
+      btn.disabled = true;
+      btn.textContent = "正在退出";
+      try { await api("/api/logout", { method: "POST", body: "{}" }); } catch (e) {}
+      showLogin();
+    };
+    const form = document.querySelector("#site-form");
+    if (form) form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const btn = document.querySelector("#site-add");
+      const fd = new FormData(ev.target);
+      btn.disabled = true;
+      btn.textContent = "正在加";
+      try {
+        const data = await api("/api/users", { method: "POST", body: JSON.stringify({
+          username: fd.get("username"), password: fd.get("password"), role: fd.get("role")
+        }) });
+        ev.target.reset();
+        document.querySelector("#site-note").textContent = "已添加";
+        paintUsers(data.users);
+      } catch (e) {
+        document.querySelector("#site-note").textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "添加账号";
+      }
+    };
+  }
+  if (!document.querySelector("#site-list")) return;
+  if (document.querySelector("#site-root input:focus")) return;
+  try {
+    const data = await api("/api/users");
+    paintUsers(data.users);
+  } catch (e) {
+    const note = document.querySelector("#site-note");
+    if (note && e.message !== "未登录") note.textContent = e.message;
+  }
+}
+
+function paintUsers(users) {
+  const host = document.querySelector("#site-list");
+  if (!host) return;
+  host.innerHTML = "";
+  if (!users || !users.length) {
+    host.innerHTML = `<div class="empty">还没有账号。</div>`;
+    return;
+  }
+  for (const u of users) {
+    const row = document.createElement("div");
+    row.className = "user-row";
+    const who = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = u.username + (u.id === me.id ? " · 当前" : "");
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = roleLabel(u.role) + (u.disabled ? " · 已停用" : " · 启用");
+    who.append(name, sub);
+    const ops = document.createElement("div");
+    ops.className = "ops";
+    const roleBtn = document.createElement("button");
+    roleBtn.className = "btn-ghost";
+    roleBtn.type = "button";
+    roleBtn.textContent = u.role === "admin" ? "改为操作员" : "改为管理员";
+    roleBtn.onclick = () => patchUser(u, { role: u.role === "admin" ? "staff" : "admin" }, roleBtn);
+    const stop = document.createElement("button");
+    stop.className = "btn-ghost";
+    stop.type = "button";
+    stop.textContent = u.disabled ? "启用" : "停用";
+    stop.onclick = () => patchUser(u, { disabled: !u.disabled }, stop);
+    const reset = document.createElement("button");
+    reset.className = "btn-ghost";
+    reset.type = "button";
+    reset.textContent = "重置口令";
+    reset.onclick = () => resetPassword(u, ops);
+    const del = document.createElement("button");
+    del.className = "btn-ghost";
+    del.type = "button";
+    del.textContent = "删除";
+    del.onclick = () => {
+      if (del.dataset.arm !== "1") {
+        del.dataset.arm = "1";
+        del.textContent = "确认删除";
+        setTimeout(() => { if (del.isConnected) { del.dataset.arm = ""; del.textContent = "删除"; } }, 4000);
+        return;
+      }
+      patchUser(u, null, del, "DELETE");
+    };
+    ops.append(roleBtn, stop, reset, del);
+    row.append(who, ops);
+    host.appendChild(row);
+  }
+}
+
+async function patchUser(u, body, btn, method) {
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "正在存";
+  try {
+    const data = await api("/api/users/" + u.id, { method: method || "PATCH", body: JSON.stringify(body || {}) });
+    document.querySelector("#site-note").textContent = "已更新";
+    paintUsers(data.users);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = label;
+    const note = document.querySelector("#site-note");
+    if (note) note.textContent = e.message;
+  }
+}
+
+function resetPassword(u, ops) {
+  const input = document.createElement("input");
+  input.type = "password";
+  input.placeholder = "新口令，至少 8 位";
+  input.minLength = 8;
+  input.style.maxWidth = "220px";
+  const save = document.createElement("button");
+  save.className = "btn";
+  save.type = "button";
+  save.textContent = "保存";
+  save.onclick = () => patchUser(u, { password: input.value }, save);
+  ops.replaceChildren(input, save);
+}
+
+boot();
+</script>
+</body>
+</html>
