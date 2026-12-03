@@ -8,7 +8,7 @@ Miaopanel是免费的个人转发面板。规则在面板上改，转发在每�
 
 ## 安装面板
 
-在准备当面板的机器上推荐debian13(amd64) 逐条执行：
+在准备当面板的机器上推荐debian13 逐条执行：
 
 ```bash
 apt update -y  && apt install -y curl
