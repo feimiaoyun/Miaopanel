@@ -17,7 +17,7 @@ curl -fL -o Miaopanel-amd64.tar.gz https://github.com/feimiaoyun/Miaopanel/relea
 
 tar -xzf Miaopanel-amd64.tar.gz
 
-PANEL_ADMIN_PASSWORD='wopfada123' sh install-panel.sh
+PANEL_ADMIN_PASSWORD='面板密码8位数以上' sh install-panel.sh
 ```
 
 口令只在第一次建立数据库时生效。装好后打开 `http://服务器IP:8080`，账号是 `admin`。
