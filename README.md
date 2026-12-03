@@ -4,13 +4,11 @@ Miaopanel是免费的个人转发面板。规则在面板上改，转发在每�
 
 支持 TCP 和 UDP 同时转发。Linux 上使用 splice 零拷贝，管道大小可按机器单独设置。同一端口可以按 SNI 分流，只识别域名，不解密流量。
 
-项目地址：[https://github.com/feimiaoyun/Miaopanel](https://github.com/feimiaoyun/Miaopanel)
 
-目前面板和中转机都只提供 Linux amd64。
 
 ## 安装面板
 
-在准备当面板的机器上推荐debian13 逐条执行：
+在准备当面板的机器上推荐debian13(amd64) 逐条执行：
 
 ```bash
 apt update -y  && apt install -y curl
