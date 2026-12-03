@@ -35,7 +35,7 @@ systemctl restart relaypanel
 
 用 Nginx 反代到域名,教程为简易化自签证书+cloudflare cdn
 ```
-DOMAIN=你的域名
+DOMAIN=域名
 
 apt-get update && apt-get install -y nginx openssl
 
